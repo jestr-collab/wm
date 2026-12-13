@@ -122,4 +122,82 @@ function init() {
   }
 }
 
+
+// Low flames centered under the "Welcome" text.
+// Off for people whose device asks for reduced motion; paused when scrolled out of view.
+function flames(section) {
+  if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "flames";
+  canvas.setAttribute("aria-hidden", "true");
+  section.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const parts = [];
+  let bases = [];
+  let w = 0, h = 0, dpr = 1, running = false, last = 0, raf = 0, reach = 1;
+
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = section.clientWidth; h = section.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    reach = Math.min(1, Math.max(0.5, w / 1000)); // smaller flames on phones
+    // a row of flames centered under the text, tallest in the middle
+    const tw = Math.min(w * 0.9, 760);
+    const left = (w - tw) / 2;
+    const n = w < 600 ? 6 : 11;
+    bases = [];
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);                                   // 0..1 across the text width
+      const x = left + f * tw + (Math.random() - 0.5) * (tw / n) * 0.4;
+      const power = (0.55 + 0.45 * Math.sin(Math.PI * f)) * (0.85 + Math.random() * 0.3);
+      bases.push({ x, power, ph: Math.random() * 6.28, acc: 0 });
+    }
+  }
+
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
+
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min((t - (last || t)) / 1000, 0.05); last = t;
+    for (const b of bases) {
+      // each tongue flickers on its own rhythm
+      const flick = 0.75 + 0.18 * Math.sin(t / 230 + b.ph) + 0.1 * Math.sin(t / 97 + b.ph * 2);
+      b.acc += dt * 30;
+      while (b.acc > 1) {
+        b.acc -= 1;
+        const x = b.x + gauss() * 20 * reach;
+        parts.push({ x, y: h + 4, bx: b.x,
+          vy: -(90 + Math.random() * 70) * b.power * flick * reach,
+          r: (7 + Math.random() * 7) * reach, life: 0, max: 0.55 + Math.random() * 0.45 });
+      }
+    }
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";   // overlapping flame gets brighter, like a real core
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life += dt;
+      const k = p.life / p.max;
+      if (k >= 1) { parts.splice(i, 1); continue; }
+      p.y += p.vy * dt;
+      p.x += (p.bx - p.x) * 2.2 * dt + Math.sin(t / 120 + p.bx) * 8 * dt;  // pull into a tongue shape
+      const r = p.r * (1 - 0.7 * k);
+      const hue = 48 - 42 * k;                  // yellow base -> orange -> red tip
+      const alpha = 0.22 * (1 - k);
+      ctx.fillStyle = `hsla(${hue}, 100%, ${58 - 12 * k}%, ${alpha})`;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 1.7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function start() { if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+
+  size();
+  window.addEventListener("resize", size);
+  new IntersectionObserver((entries) => (entries[0].isIntersecting ? start() : stop())).observe(section);
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : null));
+}
+
 init();
+flames(document.querySelector(".intro"));

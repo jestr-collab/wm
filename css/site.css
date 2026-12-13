@@ -112,12 +112,18 @@ section { padding: 80px 0; }
 .infobar a:hover { text-decoration: underline; }
 
 /* guarantee */
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 60px; }
-.two-col h3 { color: #b0302a; border-bottom: 2px solid #e8b33b; padding-bottom: 8px; }
-.two-col p { color: #555; }
+.guarantee { padding-bottom: 60px; }
+.guarantee .sub { margin-bottom: 30px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.two-col > div { background: #f8e4e1; border-left: 4px solid #b0302a; border-radius: 4px; padding: 26px 28px 8px; }
+.two-col h3 { color: #b0302a; border-bottom: 2px solid #e8b33b; padding-bottom: 8px; margin-bottom: 14px; }
+.two-col p { color: #4a3b39; }
 
 /* intro */
 .intro { text-align: center; padding-bottom: 50px; }
+.intro { position: relative; overflow: hidden; padding-bottom: 110px; }
+.intro > .container { position: relative; z-index: 1; }
+.flames { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; filter: blur(3px); }
 .intro p { font-size: 18px; }
 
 /* highlights */
@@ -239,7 +245,7 @@ section { padding: 80px 0; }
   .three-col, .cart-grid, .four-col { grid-template-columns: 1fr; gap: 30px; }
   .gallery { grid-template-columns: 1fr 1fr; }
   .infobar-row, .two-col { grid-template-columns: 1fr; gap: 16px; }
-  .two-col { gap: 30px; }
+  .two-col > div { padding: 22px 20px 6px; }
   .also-list { columns: 1; }
   .form { padding: 22px; }
   .form-row.two { grid-template-columns: 1fr; }
