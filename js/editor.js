@@ -1,4 +1,4 @@
-// Text editor for the El Charro site.
+// Text editor for the El Charro site (works on index.html and photos.html).
 // Only shows up when you open index.html from your own computer (not on the live website).
 // Click "Edit text", click any words and type, then "Save". In Chrome or Edge it writes
 // straight into index.html. In other browsers it downloads a new index.html for you to
@@ -9,7 +9,8 @@
   const isLocal = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if (!isLocal) return;
 
-  const EDITABLE = "h1, h2, h3, h4, p, li, .button, .site-title, .nav a, .announcement, .infobar a, .infobar span";
+  const EDITABLE = "h1, h2, h3, h4, p, li, figcaption, .button, .site-title, .nav a, .announcement, .infobar a, .infobar span";
+  const PAGE = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
   const SKIP = "form, dialog, script, noscript, .edit-ui";
 
   // 1. Tag every editable element, then keep an untouched copy of the page to save from.
@@ -102,7 +103,32 @@
     doc.querySelectorAll("[data-eid]").forEach((n) => n.removeAttribute("data-eid"));
     doc.querySelectorAll("[contenteditable]").forEach((n) => n.removeAttribute("contenteditable"));
     doc.querySelectorAll(".edit-ui").forEach((n) => n.remove());
+    scrub(doc);
     return "<!DOCTYPE html>\n" + doc.outerHTML + "\n";
+  }
+
+  // Remove anything a browser extension or a live-preview tool slipped into the page
+  function scrub(doc) {
+    [...doc.attributes].forEach((a) => { if (a.name !== "lang") doc.removeAttribute(a.name); });
+    const body = doc.querySelector("body");
+    if (body) [...body.attributes].forEach((a) => body.removeAttribute(a.name));
+    doc.querySelectorAll("*").forEach((el) => {
+      if (el.tagName.includes("-")) { el.remove(); return; }
+      if (el.tagName === "STYLE") { el.remove(); return; }
+      if (el.tagName === "SCRIPT" && !el.src && el.type !== "application/ld+json") { el.remove(); return; }
+      if (el.tagName === "SCRIPT" && el.src && !/js\/(site|editor)\.js$/.test(el.getAttribute("src"))) { el.remove(); return; }
+      for (const a of [...el.attributes]) {
+        if (/^(chrome|moz|safari-web)-extension:/.test(a.value)) { el.remove(); return; }
+        if (/^data-(gr-|new-gr|lt-|darkreader)/.test(a.name)) el.removeAttribute(a.name);
+      }
+    });
+    // Elements that ended up outside <head>/<body>
+    [...doc.children].forEach((n) => { if (n.tagName !== "HEAD" && n.tagName !== "BODY") n.remove(); });
+    const walker = (root) => [...root.childNodes].forEach((n) => {
+      if (n.nodeType === 8 && /live-server/i.test(n.nodeValue)) n.remove();
+      else if (n.nodeType === 1) walker(n);
+    });
+    walker(doc);
   }
 
   // Remember which file you picked, so later saves don't ask again
@@ -124,8 +150,8 @@
       } catch (_) { resolve(null); }
     });
   }
-  const getHandle = () => idb("readonly", (s) => s.get("index"));
-  const putHandle = (h) => idb("readwrite", (s) => s.put(h, "index"));
+  const getHandle = () => idb("readonly", (s) => s.get(PAGE));
+  const putHandle = (h) => idb("readwrite", (s) => s.put(h, PAGE));
 
   async function save() {
     const html = buildHTML();
@@ -134,9 +160,9 @@
         let handle = await getHandle();
         if (handle && (await handle.requestPermission({ mode: "readwrite" })) !== "granted") handle = null;
         if (!handle) {
-          status.textContent = "Pick the index.html file in your wm folder…";
+          status.textContent = `Pick the ${PAGE} file in your wm folder…`;
           handle = await window.showSaveFilePicker({
-            suggestedName: "index.html",
+            suggestedName: PAGE,
             types: [{ description: "Web page", accept: { "text/html": [".html"] } }]
           });
           await putHandle(handle);
@@ -153,11 +179,11 @@
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    a.download = "index.html";
+    a.download = PAGE;
     document.body.append(a);
     a.click();
     a.remove();
-    markSaved("Downloaded index.html — move it into your wm folder to replace the old one.");
+    markSaved(`Downloaded ${PAGE} — move it into your wm folder to replace the old one.`);
   }
 
   function markSaved(msg) {

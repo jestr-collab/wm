@@ -1,16 +1,14 @@
 // El Charro Taco Carts
-// All the words and products live in index.html.
-// To change text: open index.html in Chrome on your computer and click "Edit text" (see js/editor.js).
+// All the words and products live in index.html and photos.html.
+// To change text: open the page in Chrome on your computer and click "Edit text" (see js/editor.js).
 
 const EMAIL = "tacocarts@gmail.com";
 
-function cartNames() {
-  return [...document.querySelectorAll(".cart h3")].map((h) => h.textContent.trim());
-}
-
 function fillCartSelect() {
   const select = document.getElementById("cart-select");
-  cartNames().forEach((name) => {
+  if (!select) return;
+  document.querySelectorAll(".cart h3").forEach((h) => {
+    const name = h.textContent.trim();
     const opt = document.createElement("option");
     opt.value = name;
     opt.textContent = name;
@@ -20,6 +18,7 @@ function fillCartSelect() {
 
 function wireForm() {
   const form = document.getElementById("quote-form");
+  if (!form) return;
   const error = document.getElementById("form-error");
   const thanks = document.getElementById("form-thanks");
   form.addEventListener("submit", (event) => {
@@ -37,15 +36,54 @@ function wireForm() {
   });
 }
 
+// Big photo viewer with next/previous
+function wireLightbox() {
+  const box = document.getElementById("lightbox");
+  if (!box) return;
+  const img = box.querySelector("img");
+  const caption = box.querySelector("p");
+  box.insertAdjacentHTML("beforeend",
+    '<button type="button" class="lb-btn lb-prev" aria-label="Previous photo">&#8249;</button>' +
+    '<button type="button" class="lb-btn lb-next" aria-label="Next photo">&#8250;</button>' +
+    '<button type="button" class="lb-btn lb-close" aria-label="Close">&times;</button>');
+  let list = [];
+  let index = 0;
+
+  function show(i) {
+    index = (i + list.length) % list.length;
+    const src = list[index];
+    img.src = src.src;
+    img.alt = src.alt;
+    caption.textContent = src.alt ? `${src.alt}  ·  ${index + 1} of ${list.length}` : `${index + 1} of ${list.length}`;
+  }
+
+  document.addEventListener("click", (event) => {
+    if (document.body.classList.contains("is-editing")) return;
+    const zoom = event.target.closest("[data-zoom]");
+    if (!zoom) return;
+    list = [...document.querySelectorAll("[data-zoom] img")];
+    show(list.indexOf(zoom.querySelector("img")));
+    box.showModal();
+  });
+  box.addEventListener("click", (event) => {
+    if (event.target.closest(".lb-prev")) return show(index - 1);
+    if (event.target.closest(".lb-next")) return show(index + 1);
+    box.close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!box.open) return;
+    if (event.key === "ArrowLeft") show(index - 1);
+    if (event.key === "ArrowRight") show(index + 1);
+  });
+}
+
 function init() {
   const editing = () => document.body.classList.contains("is-editing");
-  document.getElementById("year").textContent = String(new Date().getFullYear());
+  const year = document.getElementById("year");
+  if (year) year.textContent = String(new Date().getFullYear());
   fillCartSelect();
   wireForm();
-
-  const box = document.getElementById("lightbox");
-  const boxImg = box.querySelector("img");
-  box.addEventListener("click", () => box.close());
+  wireLightbox();
 
   document.addEventListener("click", (event) => {
     if (editing()) return;
@@ -58,36 +96,30 @@ function init() {
       return;
     }
 
-    const zoom = event.target.closest("[data-zoom]");
-    if (zoom) {
-      const img = zoom.querySelector("img");
-      boxImg.src = img.src;
-      boxImg.alt = img.alt;
-      box.showModal();
-      return;
-    }
-
     const ask = event.target.closest("[data-ask]");
     if (ask) {
       const name = ask.closest(".cart").querySelector("h3").textContent.trim();
-      document.getElementById("cart-select").value = name;
+      const select = document.getElementById("cart-select");
+      if (select) select.value = name;
       const msg = document.querySelector('#quote-form [name="message"]');
-      if (!msg.value.trim()) msg.value = `Hi, I'm interested in the ${name}. `;
+      if (msg && !msg.value.trim()) msg.value = `Hi, I'm interested in the ${name}. `;
     }
   });
 
   const burger = document.querySelector(".burger");
   const nav = document.getElementById("nav");
-  burger.addEventListener("click", () => {
-    const open = nav.classList.toggle("open");
-    burger.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-  nav.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      nav.classList.remove("open");
-      burger.setAttribute("aria-expanded", "false");
-    }
-  });
+  if (burger && nav) {
+    burger.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    nav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) {
+        nav.classList.remove("open");
+        burger.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 }
 
 init();
