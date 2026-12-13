@@ -1,16 +1,24 @@
-PHOTOS ON THE EL CHARRO SITE
+HOW TO EDIT THE EL CHARRO SITE
 
-img/hero.jpg       Big photo at the top (the topping bar in the shop). Replace it with any wide shop photo.
-img/carts/*.jpg    Product photos. Names match the list in js/site.js.
+CHANGING WORDS (names, descriptions, headings, anything you can read on the page)
+1. Open index.html from this folder in Google Chrome (double-click it, or drag it into Chrome).
+2. Click "Edit text" in the bottom-left corner. Every piece of text you can change gets a dotted outline.
+3. Click any text and type. Press Save (or Cmd+S).
+   - The first time, Chrome asks where to save: pick index.html in this wm folder and say yes to replace it.
+   - After that, Save writes straight to the file.
+   - In Safari or Firefox, Save downloads a new index.html instead. Drag it into this folder to replace the old one.
+4. To put it live: commit and push to GitHub like usual.
 
-CHANGING PRODUCT NAMES OR DESCRIPTIONS
-Open js/site.js. Near the top is the list of products. Change the name or text in quotes and save.
+The "Edit text" button only appears when the file is opened from your computer. Visitors on the
+real website never see it.
 
-ADDING A PRODUCT OR A PHOTO
-1. Put the photo in img/carts/ (example: green-cart-1.jpg)
-2. Copy one product line in js/site.js and change the name, text and photo name.
-   Several photos of one cart: list them all, like ["green-cart-1.jpg", "green-cart-2.jpg"].
+What it can't change: phone/email link targets (the number you dial when tapping), photos, and the
+page title Google shows. Ask Claude or edit index.html directly for those.
 
-STILL WORTH GETTING
-- More real photos of the shop: welding, the crew, the sign out front. Real shop photos build the most trust.
-- The "About Our Shop" picture is a product photo for now. Swap it in index.html (search for "Swap this").
+PHOTOS
+img/hero.jpg       Big photo at the top. Replace with any wide shop photo (same file name).
+img/carts/*.jpg    Product photos. To swap one, save the new photo with the same file name.
+
+ADDING A NEW CART
+In index.html, copy one whole <div class="cart"> ... </div> block, paste it next to the others,
+and change the photo file names. Then use "Edit text" to change its name and description.
